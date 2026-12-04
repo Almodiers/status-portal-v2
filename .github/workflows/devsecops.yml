@@ -1,0 +1,77 @@
+name: DevSecOps Pipeline
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: 1. Secret scanning (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code, full history
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          curl -sSL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz
+          tar -xzf gitleaks.tgz gitleaks
+          sudo mv gitleaks /usr/local/bin/
+
+      - name: Scan git history, report only
+        continue-on-error: true
+        run: |
+          gitleaks git . --redact --no-banner --report-format json --report-path history.json || true
+          echo "Secrets found anywhere in the git history: $(python3 -c 'import json;print(len(json.load(open("history.json"))))')"
+
+      - name: Scan current files, blocking
+        run: |
+          gitleaks dir . --redact --no-banner -v --report-format json --report-path gitleaks.json
+
+      - name: Write job summary
+        if: always()
+        run: python3 .github/scripts/summarize.py gitleaks gitleaks.json
+
+  sast:
+    name: 2. Static analysis (Semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Install Semgrep
+        run: pipx install semgrep==1.187.0
+
+      - name: Run Semgrep, blocking
+        run: |
+          semgrep scan --config .semgrep/ --metrics=off --disable-version-check \
+            --error --json-output=semgrep.json .
+
+      - name: Write job summary
+        if: always()
+        run: python3 .github/scripts/summarize.py semgrep semgrep.json
+
+  dependencies:
+    name: 3. Dependency scanning (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Resolve dependency versions from package.json
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Run npm audit, blocking on high and critical
+        run: |
+          npm audit --json > audit.json || true
+          npm audit --audit-level=high
+
+      - name: Write job summary
+        if: always()
+        run: python3 .github/scripts/summarize.py npm-audit audit.json
