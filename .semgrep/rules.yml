@@ -1,0 +1,53 @@
+rules:
+  - id: sql-string-concat
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      SQL query built by joining strings. If any part comes from the user,
+      the database may run it as SQL. Use a parameterized query with ? placeholders.
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+      unit: "Unit 2.2"
+    pattern-either:
+      - pattern: $DB.prepare($A + $B)
+      - pattern: $DB.prepare(`...${$X}...`)
+      - pattern: $DB.exec($A + $B)
+
+  - id: command-injection-exec
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      OS command built by joining strings and passed to a shell. A ; or && in the
+      input starts a new command. Use execFile with the program and its arguments separately.
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+      unit: "Unit 2.2"
+    pattern-either:
+      - pattern: exec($A + $B, ...)
+      - pattern: exec(`...${$X}...`, ...)
+      - pattern: $CP.exec($A + $B, ...)
+      - pattern: $CP.exec(`...${$X}...`, ...)
+
+  - id: dangerous-eval
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      eval runs a string as code with the full privileges of the program.
+      To read data sent by the client, use JSON.parse.
+    metadata:
+      cwe: "CWE-95: Eval Injection"
+      unit: "Unit 2.3"
+    pattern: eval(...)
+
+  - id: dom-xss-innerhtml
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      Data written to innerHTML is parsed as HTML, so a script inside it runs in the
+      page. Use textContent for text.
+    metadata:
+      cwe: "CWE-79: Cross-Site Scripting"
+      unit: "Unit 2.3"
+    patterns:
+      - pattern: $EL.innerHTML = $X
+      - pattern-not: $EL.innerHTML = "..."

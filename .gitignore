@@ -1,0 +1,10 @@
+node_modules/
+package-lock.json
+*.db
+uploads/*
+!uploads/.gitkeep
+*.json.report
+gitleaks.json
+history.json
+semgrep.json
+audit.json

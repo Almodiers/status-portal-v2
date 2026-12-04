@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CampusPulse Status Portal v2</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>CampusPulse</h1>
+    <span id="who"></span>
+  </header>
+
+  <section id="login-box">
+    <h2>Log in</h2>
+    <form id="login-form">
+      <input name="username" placeholder="username" required>
+      <input name="password" type="password" placeholder="password" required>
+      <button type="submit">Log in</button>
+    </form>
+    <p id="login-error"></p>
+  </section>
+
+  <section id="post-box" hidden>
+    <h2>New post</h2>
+    <form id="post-form">
+      <textarea name="text" maxlength="500" placeholder="What is happening on campus?" required></textarea>
+      <select name="visibility">
+        <option value="public">Public</option>
+        <option value="private">Private</option>
+      </select>
+      <input type="file" name="image" accept="image/*">
+      <button type="submit">Post</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Public feed</h2>
+    <div id="feed"></div>
+  </section>
+
+  <script src="feed.js"></script>
+</body>
+</html>
